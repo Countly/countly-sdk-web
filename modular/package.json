@@ -1,0 +1,85 @@
+{
+  "name": "@countly/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Countly Web SDK: a minimal core plus the features you import.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sessions": {
+      "types": "./dist/types/plugins/sessions.d.ts",
+      "default": "./dist/sessions.js"
+    },
+    "./events": {
+      "types": "./dist/types/plugins/events.d.ts",
+      "default": "./dist/events.js"
+    },
+    "./consent": {
+      "types": "./dist/types/plugins/consent.d.ts",
+      "default": "./dist/consent.js"
+    },
+    "./views": {
+      "types": "./dist/types/plugins/views.d.ts",
+      "default": "./dist/views.js"
+    },
+    "./users": {
+      "types": "./dist/types/plugins/users.d.ts",
+      "default": "./dist/users.js"
+    },
+    "./server-config": {
+      "types": "./dist/types/plugins/server-config.d.ts",
+      "default": "./dist/server-config.js"
+    },
+    "./crashes": {
+      "types": "./dist/types/plugins/crashes.d.ts",
+      "default": "./dist/crashes.js"
+    },
+    "./remote-config": {
+      "types": "./dist/types/plugins/remote-config.d.ts",
+      "default": "./dist/remote-config.js"
+    },
+    "./clicks": {
+      "types": "./dist/types/plugins/clicks.d.ts",
+      "default": "./dist/clicks.js"
+    },
+    "./scrolls": {
+      "types": "./dist/types/plugins/scrolls.d.ts",
+      "default": "./dist/scrolls.js"
+    },
+    "./links": {
+      "types": "./dist/types/plugins/links.d.ts",
+      "default": "./dist/links.js"
+    },
+    "./forms": {
+      "types": "./dist/types/plugins/forms.d.ts",
+      "default": "./dist/forms.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "size": "node scripts/size.mjs",
+    "check:imports": "node scripts/check-imports.mjs",
+    "check:treeshake": "node scripts/treeshake.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --maxWorkers=4",
+    "test:browser": "playwright test --project=browser",
+    "test:e2e": "playwright test --project=e2e",
+    "test": "npm run typecheck && npm run check:imports && npm run test:unit && npm run build && npm run size && npm run check:treeshake && npm run test:browser"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "0.28.2",
+    "rollup": "^4.70.2",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

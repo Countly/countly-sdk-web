@@ -1,0 +1,48 @@
+# Decisions log
+
+Decisions behind the modular SDK, as cited in the code and specs (`Dnn`). D1–D12 cover the earlier Rust/wasm design, rejected in D19.
+
+| # | Decision | Date | Who |
+|---|----------|------|-----|
+| D1 | New API, not drop-in: fresh typed ESM API, no `Countly` global / `Countly.q` legacy, no compat shim. | 2026-12-10 | Davide |
+| D2 | Pure Rust core, no I/O (queue, consent, sessions, device id, request building, checksum, server config) behind a host interface (`now`/`storage`/`send`/`schedule`); TS facade implements it and owns fetch, storage, timers, DOM autotrack, widgets. | 2026-12-10 | Davide |
+| D3 | `createCountly(cfg)` is synchronous; facade buffers calls with enqueue-time timestamps until the wasm core is ready, then replays. SSR/non-browser: buffer-only, wasm never loaded. | 2026-12-10 | Davide |
+| D4 | Default entry inlines the wasm (base64); separate entry exposes `core.wasm` for streaming/caching. CI size budget: total < 47.6 KB brotli (current SDK). Strict-CSP sites need `'wasm-unsafe-eval'` — document it. | 2026-12-10 | Davide |
+| D5 | Core is sans-IO for network too: emits `{id,url,body}` sends and storage writes; facade reports `on_result(id,status,body)`. Retry/cap/drop policy lives in Rust (do NOT copy the reference's unbounded head-of-line retry on 4xx, `:9721`). | 2026-12-10 | Claude (proposed, uncontested) |
+| D6 | Multi-tab: default = Web Locks leader (`countly-sender:<app_key>`), per-tab localStorage queue keys drained by the leader. Opt-in `worker:` config runs the core in a same-origin SharedWorker (IndexedDB storage, postMessage transport). Worker can't be default: needs a hosted same-origin script (blob: URLs don't share). | 2026-12-10 | Davide |
+| D7 | Single-threaded wasm, no atomics/SharedArrayBuffer (would need COOP/COEP on the host page). | 2026-12-10 | Claude (fact-forced) |
+| D8 | Browser floor ≈ early 2022: Firefox ≥ 96, Safari ≥ 15.4, Chromium with wasm reference-types/multivalue + `navigator.locks`. Below floor, no wasm, or CSP blocks compile → instance stays an inert buffer, logs once; no fallback code paths. | 2026-12-10 | Davide |
+| D9 | Tests: (1) native `cargo test` on the core with a deterministic fake host; (2) browser tests for the facade only (buffer/replay, Locks hand-off, storage, inert-below-floor); (3) Playwright e2e: test page loads the built SDK, ingests into this workspace's server (needs `countly-up --with-ingestor`). Differential tests vs the reference (`fake_request_handler`) deferred to later. | 2026-12-10 | Davide |
+| D10 | Slice 1 scope approved; spec in `websdk/design.md`. | 2026-12-11 | Davide |
+| D41 | Built phase 3 diverges from its spec in four places, now recorded there: the host also has `live` (so `remoteConfig.ready` settles on an inert instance); `remoteConfig.enroll` needs `remote-config` consent (the reference sends it without); the clicks e2e checks `[CLY]_action` in `drill_events`, since `/o/actions` needs a dashboard token; crash breadcrumbs are cleared only once a report is queued, so a report `beforeSend` drops keeps them. | 2026-12-14 | Claude |
+| D40 | Phase-3 spec (`design/phase-3.md`) approved; build it. | 2026-12-14 | Davide |
+| D39 | Phase 3: the crashes plugin installs its `error` / `unhandledrejection` listeners on install; there is no `track()` call. | 2026-12-14 | Davide |
+| D38 | Phase 3: crashes are not de-duplicated client-side; every occurrence is sent, as the reference. | 2026-12-14 | Davide |
+| D37 | Phase 3: form field values are opt-in (`forms({ values: true })`) and pass the reference's sensitive-field filters. | 2026-12-14 | Davide |
+| D36 | Phase 3: `remoteConfig` fetches at start and after any device-id change; `remoteConfig({ auto: false })` turns that off. | 2026-12-14 | Davide |
+| D35 | Phase 3: `remoteConfig` uses `method=rc` (with `oi=1`) and `enroll(keys)` via `method=ab`; the legacy `fetch_remote_config` API is not supported. | 2026-12-14 | Davide |
+| D34 | Phase 3: no heatmap overlay support. Known gap: the dashboard's overlay script (`/views/heatmap.js`) reads the old SDK's global `Countly`, so heatmaps can't be drawn on sites using this SDK; clicks and scrolls are still collected. Recorded in `design/phase-3.md` §1. | 2026-12-14 | Davide |
+| D33 | Built phase 2 diverges from its spec in three places, now recorded there: other tabs adopt a changed id without firing hooks (the changing tab already reset shared state); `start:1` on a view comes from views' own 30-min no-view window or `sessionBegan`, not the referrer; server config refetches right after any id change, merge included. | 2026-12-13 | Claude, uncontested |
+| D32 | Phase-2 spec (`design/phase-2.md`) approved; build it. | 2026-12-13 | Davide |
+| D31 | Phase 2: a device-id change without merge clears all consents locally, with no request (as reference `:4662`). | 2026-12-13 | Davide |
+| D30 | Phase 2: `views({ auto: true })` is opt-in automatic tracking (first page at start, `popstate` plus wrapped `pushState`/`replaceState`); `track()` otherwise. | 2026-12-13 | Davide |
+| D29 | Phase 2: `serverConfig()` honours only keys an interceptor can enforce (`tracking`, `st`, `vt`, `cet`, `crt`, `eb`/`ew`, `sb`/`sw`/`esb`/`esw`, `upb`/`upw`); `cr` and the core knobs are ignored. | 2026-12-13 | Davide |
+| D28 | Phase 2: device-id change is a core method, `countly.changeDeviceId(id, { merge })`, with `deviceIdChanging`/`deviceIdChanged` host hooks. Spec: `design/phase-2.md`. | 2026-12-13 | Davide |
+| D27 | Built slice 1 diverges from the spec in three places, now recorded in the spec: a plugin's settings are factory arguments, not a host config slice; the host also has `flush()` and `exclusive()`; `deviceIdChanged` moves to phase 2 with the device-id change API. | 2026-12-12 | Claude, uncontested |
+| D26 | Modular spec (`design/modular-sdk.md`) approved; build slice 1. | 2026-12-12 | Davide |
+| D25 | The modular SDK lives in `websdk/` on a new branch `modular`: the Rust crates are removed, and the test harness and fake server are kept. The wasm work stays on `main`. | 2026-12-12 | Davide |
+| D24 | Brotli budgets are fixed after slice 1 at measured size + 10%; until then the CI size check only reports. | 2026-12-12 | Davide |
+| D23 | Installing `consent()` means consent is required; there is no `require_consent` flag. | 2026-12-12 | Davide |
+| D22 | First build slice: core + `sessions`, `events`, `consent` (consent `requires` nothing; it exercises the interceptor chain end to end). | 2026-12-12 | Davide |
+| D21 | CI size guard: a brotli budget for every entry (core and each plugin), plus a tree-shake test where fixture apps built with esbuild and rollup import only core and must contain no plugin code. | 2026-12-12 | Davide |
+| D20 | Packaging: one npm package with a subpath export per plugin (`@countly/web`, `@countly/web/views`, ...). Core and plugins are versioned together, so there is no compatibility matrix. | 2026-12-12 | Davide |
+| D19 | Wasm re-evaluated against the modular design and rejected: a `.wasm` file can't be tree-shaken, so per-plugin modules each repeat the ~20 KB baseline, and Cargo features would force integrators to use a Rust toolchain. The modular SDK is plain TS. | 2026-12-12 | Davide |
+| (open) | Which prebuilt CDN bundles to publish (core+full / tiered presets / full only): deferred by Davide. | 2026-12-11 | Davide |
+| D18 | Plugin dependencies are declared (`requires: ['views']`); a missing dependency logs a clear error at `createCountly` and that plugin is skipped. Nothing is pulled in implicitly. | 2026-12-11 | Davide |
+| D17 | Gate = ordered interceptor chain on events and requests; each interceptor may pass, modify (strip segments, add params) or drop. Consent and server config are interceptors; the core fixes the order. Other hooks: `enqueue`, `addEvent`, lifecycle (`start`, `deviceIdChanged(old,new,merged)`, `pageHidden`), per-plugin storage and config slice. | 2026-12-11 | Davide |
+| D16 | Core holds only what cannot be disabled: device id, storage, request queue + network + multi-tab, the event batching pipeline, and a gate hook (default allow-all). Sessions (`st`), consent (`require_consent`), server config (`disable_sdk_behavior_settings_updates`), user details and the public custom-events API (`cet`) are plugins; consent and server config plug into the gate, which is also where `tracking`/`networking` kill switches act. | 2026-12-11 | Davide |
+| D15 | Build-time only: only features listed in config exist. Server config can disable a bundled feature but never enable an unbundled one. CDN users get fixed prebuilt bundles. No `lazy()`. | 2026-12-11 | Davide |
+| D14 | Modular SDK: features attach as plugins listed in config, `createCountly({ features: [views(), crashes()] })`; core exposes internal hooks (enqueue, addEvent, lifecycle, storage, consent, config) and inits features in a defined order. | 2026-12-11 | Davide |
+| D13 | New direction: design a modular (tree-shakable + lazy-loadable) Web SDK so sites ship only the features they use; afterwards, re-evaluate the same modular design in wasm terms. | 2026-12-11 | Davide |
+| D12 | Stopped. The facade that does all browser work is 4.5 KB brotli (14.1 KB raw); the wasm core adds 22.2 KB for ~1k lines of queue/session/request logic that is mostly I/O orchestration. A JS SDK is the better fit for the browser. `websdk/` kept as the record. | 2026-12-11 | Davide |
+| D11 | No JSON in the wasm core: first build was 59.6 KB brotli wasm alone (serde_json 41 KB pre-opt). JS does JSON + segmentation validation/truncation; core uses primitives, its own persisted line format and a delimited effects string. | 2026-12-11 | Davide |

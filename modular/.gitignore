@@ -1,0 +1,7 @@
+/target
+/pkg
+/node_modules
+/dist
+/js/src/generated
+/test-results
+/playwright-report
