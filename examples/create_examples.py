@@ -1,6 +1,5 @@
 import shutil
 import os
-import platform
 
 # Creates an example React or Angular or a bundled JS example (or all)
 # Depends on the content of React and Angular and Symbolication folders respectively
@@ -8,7 +7,7 @@ import platform
 def setup_react_example():
     print("Creating React example...")
     os.system("npx create-react-app react-example")
-    
+
     # Remove existing src folder
     if os.path.exists("react-example/src"):
         shutil.rmtree("react-example/src")

@@ -44,13 +44,13 @@ Security is very important to us. If you discover any issue regarding security, 
 ## Badges
 If you like Countly, [why not use one of our badges](https://countly.com/brand-guidelines) and give a link back to us so others know about this wonderful platform?
 
-<a href="https://countly.com/f/badge" rel="nofollow"><img style="width:145px;height:60px" src="https://countly.com/badges/dark.svg?v2" alt="Countly - Product Analytics" /></a>
+[![Countly - Product Analytics](https://countly.com/badges/dark.svg?v2)](https://countly.com/f/badge)
 
 ```JS
 <a href="https://countly.com/f/badge" rel="nofollow"><img style="width:145px;height:60px" src="https://countly.com/badges/dark.svg" alt="Countly - Product Analytics" /></a>
 ```
 
-<a href="https://countly.com/f/badge" rel="nofollow"><img style="width:145px;height:60px" src="https://countly.com/badges/light.svg?v2" alt="Countly - Product Analytics" /></a>
+[![Countly - Product Analytics](https://countly.com/badges/light.svg?v2)](https://countly.com/f/badge)
 
 ```JS
 <a href="https://countly.com/f/badge" rel="nofollow"><img style="width:145px;height:60px" src="https://countly.com/badges/light.svg" alt="Countly - Product Analytics" /></a>
